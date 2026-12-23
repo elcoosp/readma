@@ -24,23 +24,27 @@ export function parseConfigText(
   text: string,
   ext: ConfigExt,
 ): Record<string, unknown> {
-  let parsed: unknown
+  let parsed: unknown = undefined
   try {
     switch (ext) {
       case 'yaml':
-      case 'yml':
+      case 'yml': {
         parsed = yml.parse(text)
         break
-      case 'toml':
+      }
+      case 'toml': {
         parsed = toml.parse(text)
         break
-      case 'json':
+      }
+      case 'json': {
         parsed = JSON.parse(text)
         break
-      default:
+      }
+      default: {
         throw new ReadmaError(
           `Unsupported config extension ${ext}, expected one of yaml, yml, toml, json`,
         )
+      }
     }
   } catch (error) {
     if (error instanceof ReadmaError) throw error
@@ -146,7 +150,7 @@ type Checker = {
   str: (path: string, value: unknown) => void
   reqStr: (path: string, value: unknown) => void
   bool: (path: string, value: unknown) => void
-  enum_: (path: string, value: unknown, allowed: readonly string[]) => void
+  enumOf: (path: string, value: unknown, allowed: readonly string[]) => void
   obj: (
     path: string,
     value: unknown,
@@ -173,10 +177,10 @@ function createChecker(issues: ConfigIssue[]): Checker {
         push(path, `expected a boolean, got ${describeType(value)}`)
       }
     },
-    enum_: (path, value, allowed) => {
+    enumOf: (path, value, allowed) => {
       if (
         value !== undefined &&
-        (typeof value !== 'string' || !allowed.includes(value))
+        (typeof value !== 'string' || !new Set(allowed).has(value))
       ) {
         push(path, `expected one of ${allowed.join(', ')}`)
       }
@@ -226,8 +230,8 @@ export function configIssues(
       message: 'expected a github slug shaped as owner/name',
     })
   }
-  check.enum_('language', config.language, ['ts', 'rs'])
-  check.enum_('packageRegistry', config.packageRegistry, [
+  check.enumOf('language', config.language, ['ts', 'rs'])
+  check.enumOf('packageRegistry', config.packageRegistry, [
     'jsr',
     'npm',
     'crates.io',
@@ -276,7 +280,7 @@ export function configIssues(
   }
   const badges = check.obj('badges', config.badges)
   if (badges) {
-    check.enum_('badges.style', badges.style, [
+    check.enumOf('badges.style', badges.style, [
       'for-the-badge',
       'social',
       'flat',
@@ -301,8 +305,9 @@ export function configIssues(
         'release',
         'license',
       ]
+      const allowedSet = new Set(allowed)
       disabled.forEach((id, index) => {
-        if (typeof id !== 'string' || !allowed.includes(id)) {
+        if (typeof id !== 'string' || !allowedSet.has(id)) {
           check.push(`badges.disabled[${index}]`, `unknown badge id`)
         }
       })
@@ -337,9 +342,10 @@ export function configIssues(
   if (sections) {
     for (const [id, options] of Object.entries(sections)) {
       const record = check.obj(`sections.${id}`, options)
-      if (!record) continue
-      check.str(`sections.${id}.title`, record.title)
-      check.bool(`sections.${id}.hide`, record.hide)
+      if (record) {
+        check.str(`sections.${id}.title`, record.title)
+        check.bool(`sections.${id}.hide`, record.hide)
+      }
     }
   }
   const memberIssues = (

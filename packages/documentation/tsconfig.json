@@ -1,9 +1,9 @@
 {
-  // This file is not used in compilation. It is here just for a nice editor experience.
-  "extends": "@docusaurus/tsconfig",
   "compilerOptions": {
-    "baseUrl": ".",
-    "types": ["@docusaurus/module-type-aliases", "node"]
+    "jsx": "react-jsx",
+    "types": ["@docusaurus/module-type-aliases", "node"],
+    "skipLibCheck": true,
+    "paths": { "@site/*": ["./*"] }
   },
   "exclude": [".docusaurus", "build"]
 }

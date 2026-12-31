@@ -11,7 +11,7 @@ export type FrontMatter = {
   hide?: boolean
 }
 /** Front matter block delimiting the meta from the markdown body */
-const FRONT_MATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/
+const FRONT_MATTER_RE = /^---\r?\n(?<body>[\s\S]*?)\r?\n---(?:\r?\n|$)/u
 /**
  * Split a content file into its front matter meta and markdown body.
  *
@@ -27,9 +27,9 @@ export function parseFrontMatter(
   const match = FRONT_MATTER_RE.exec(text)
   if (!match) return { meta: {}, body: text }
   const body = text.slice(match[0].length)
-  let parsed: unknown
+  let parsed: unknown = undefined
   try {
-    parsed = yml.parse(match[1])
+    parsed = yml.parse(match.groups?.body ?? '')
   } catch (error) {
     throw new ReadmaError(
       `Could not parse the front matter of ${file}: ${
@@ -51,13 +51,13 @@ export function parseFrontMatter(
       `Expected the front matter ${key} of ${file} to be a ${expected}`,
     )
   }
-  const title = record.title
+  const { title } = record
   if (typeof title === 'string') meta.title = title
   else if (title !== undefined) fail('title', 'string')
-  const order = record.order
+  const { order } = record
   if (typeof order === 'number' && Number.isFinite(order)) meta.order = order
   else if (order !== undefined) fail('order', 'number')
-  const hide = record.hide
+  const { hide } = record
   if (typeof hide === 'boolean') meta.hide = hide
   else if (hide !== undefined) fail('hide', 'boolean')
   return { meta, body }
@@ -69,8 +69,13 @@ export function idFromFilename(
   if (!filename.endsWith('.md')) return undefined
   const base = filename.slice(0, -'.md'.length)
   if (base === '' || base.includes('/')) return undefined
-  const prefixed = /^(\d+)-(.+)$/u.exec(base)
-  if (prefixed) return { id: prefixed[2], order: Number(prefixed[1]) }
+  const prefixed = /^(?<order>\d+)-(?<id>.+)$/u.exec(base)
+  if (prefixed?.groups) {
+    return {
+      id: prefixed.groups.id,
+      order: Number(prefixed.groups.order),
+    }
+  }
   return { id: base, order: undefined }
 }
 /** Humanize a section id into a default display title */
@@ -93,7 +98,7 @@ export function sortContent(files: ContentFile[]): ContentFile[] {
  * @param dirPath Content directory path
  */
 export async function loadContentDir(dirPath: string): Promise<ContentFile[]> {
-  let names: string[]
+  let names: string[] = []
   try {
     names = await io.readDir(dirPath)
   } catch (error) {
@@ -104,34 +109,32 @@ export async function loadContentDir(dirPath: string): Promise<ContentFile[]> {
   const files: ContentFile[] = []
   for (const name of names.toSorted()) {
     const parsedId = idFromFilename(name)
-    if (!parsedId) continue
-    const filePath = join(dirPath, name)
-    let text: string
-    try {
-      text = await io.readTextFile(filePath)
-    } catch (error) {
-      throw new ReadmaError(
-        `Could not read the content file at ${filePath}: ${
-          error instanceof Error ? error.message : error
-        }`,
-        { cause: error },
-      )
+    if (parsedId) {
+      const filePath = join(dirPath, name)
+      const text = await io.readTextFile(filePath).catch((error: unknown) => {
+        throw new ReadmaError(
+          `Could not read the content file at ${filePath}: ${
+            error instanceof Error ? error.message : error
+          }`,
+          { cause: error },
+        )
+      })
+      const { meta, body } = parseFrontMatter(text, filePath)
+      const special = (SPECIAL_CONTENT_IDS as readonly string[]).includes(
+          parsedId.id,
+        )
+        ? parsedId.id as ContentFile['special']
+        : undefined
+      files.push({
+        id: parsedId.id,
+        file: name,
+        title: meta.title,
+        order: meta.order ?? parsedId.order,
+        hide: meta.hide,
+        body,
+        special,
+      })
     }
-    const { meta, body } = parseFrontMatter(text, filePath)
-    const special = (SPECIAL_CONTENT_IDS as readonly string[]).includes(
-        parsedId.id,
-      )
-      ? parsedId.id as ContentFile['special']
-      : undefined
-    files.push({
-      id: parsedId.id,
-      file: name,
-      title: meta.title,
-      order: meta.order ?? parsedId.order,
-      hide: meta.hide,
-      body,
-      special,
-    })
   }
   const seen = new Set<string>()
   const deduped = files.filter((file) => {

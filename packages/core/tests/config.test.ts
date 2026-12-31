@@ -154,7 +154,7 @@ Deno.test('configIssues validates field types', () => {
       root: 'nope',
     } as unknown as Parameters<typeof configIssues>[0],
   )
-  const paths = issues.map((issue) => issue.path)
+  const paths = new Set(issues.map((issue) => issue.path))
   for (
     const path of [
       'title',
@@ -178,7 +178,7 @@ Deno.test('configIssues validates field types', () => {
       'root',
     ]
   ) {
-    assertEquals(paths.includes(path), true, `expected issue at ${path}`)
+    assertEquals(paths.has(path), true, `expected issue at ${path}`)
   }
 })
 
@@ -234,8 +234,10 @@ Deno.test('configIssues describes arrays, nulls and unknown badges', () => {
       badges: {
         style: 'flat',
         disabled: 'nope',
+        // eslint-disable-next-line unicorn/no-null
         custom: [{ name: 'x', image: 'y', link: 'z' }, null, 'text'],
       },
+      // eslint-disable-next-line unicorn/no-null
       toc: null,
       sections: { about: 'nope' },
     } as unknown as Parameters<typeof configIssues>[0],

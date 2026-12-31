@@ -114,6 +114,15 @@ license:
   id: ${licenseId}
 `
 }
+/** Whether a file can be read */
+async function fileExists(filePath: string): Promise<boolean> {
+  try {
+    await Deno.readTextFile(filePath)
+    return true
+  } catch {
+    return false
+  }
+}
 /**
  * Run the `init` command: scaffold a `readma.yaml` pre filled with the
  * locally detected git remote, language, registry and license, plus a
@@ -126,10 +135,7 @@ export async function runInit(
   const targetPath = opts.configPath
     ? path.resolve(rootPath, opts.configPath)
     : path.join(rootPath, 'readma.yaml')
-  const existing = await Deno.readTextFile(targetPath).then(
-    () => true,
-    () => false,
-  )
+  const existing = await fileExists(targetPath)
   if (existing && !opts.force) {
     throw new ReadmaError(
       `${targetPath} already exists, use the --force flag to overwrite it`,
@@ -147,10 +153,7 @@ export async function runInit(
   const files: InitResult['files'] = []
   for (const starter of STARTER_CONTENT_FILES) {
     const filePath = path.join(contentDir, starter.name)
-    const alreadyThere = await Deno.readTextFile(filePath).then(
-      () => true,
-      () => false,
-    )
+    const alreadyThere = await fileExists(filePath)
     if (!alreadyThere) files.push({ path: filePath, body: starter.body })
   }
   if (!opts.dryRun) {

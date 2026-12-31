@@ -27,3 +27,11 @@ minimumReleaseAgeExclude:
   - '@oxlint/binding-win32-ia32-msvc@1.91.0'
   - '@oxlint/binding-win32-x64-msvc@1.91.0'
   - oxlint@1.91.0
+  - '@mdx-js/react@3.2.0'
+  - '@turbo/darwin-64@2.11.19'
+  - '@turbo/darwin-arm64@2.11.19'
+  - '@turbo/linux-64@2.11.19'
+  - '@turbo/linux-arm64@2.11.19'
+  - '@turbo/windows-64@2.11.19'
+  - '@turbo/windows-arm64@2.11.19'
+  - turbo@2.11.19

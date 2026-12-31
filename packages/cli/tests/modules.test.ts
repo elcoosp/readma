@@ -72,26 +72,22 @@ Deno.test('loadConfigFile parses every format', async () => {
   const dir = await Deno.makeTempDir()
   try {
     await Deno.writeTextFile(`${dir}/readma.yaml`, 'title: From Yaml\n')
-    assertEquals(
-      (await loadConfigFile(`${dir}/readma.yaml`)).title,
-      'From Yaml',
-    )
+    const yamlConfig = await loadConfigFile(`${dir}/readma.yaml`)
+    assertEquals(yamlConfig.title, 'From Yaml')
     await Deno.writeTextFile(`${dir}/readma.toml`, 'title = "From Toml"\n')
-    assertEquals(
-      (await loadConfigFile(`${dir}/readma.toml`)).title,
-      'From Toml',
-    )
+    const tomlConfig = await loadConfigFile(`${dir}/readma.toml`)
+    assertEquals(tomlConfig.title, 'From Toml')
     await Deno.writeTextFile(`${dir}/readma.json`, '{"title": "From Json"}')
-    assertEquals(
-      (await loadConfigFile(`${dir}/readma.json`)).title,
-      'From Json',
-    )
+    const jsonConfig = await loadConfigFile(`${dir}/readma.json`)
+    assertEquals(jsonConfig.title, 'From Json')
     await Deno.writeTextFile(`${dir}/broken.yaml`, 'title: [unclosed\n')
-    const broken = await loadConfigFile(`${dir}/broken.yaml`).catch((e) => e)
+    const broken = await loadConfigFile(`${dir}/broken.yaml`).catch(
+      (error) => error,
+    )
     assertInstanceOf(broken, ReadmaError)
     await Deno.writeTextFile(`${dir}/readma.config.ts`, 'export default {}')
-    const legacy = await loadConfigFile(`${dir}/readma.config.ts`).catch((e) =>
-      e
+    const legacy = await loadConfigFile(`${dir}/readma.config.ts`).catch(
+      (error) => error,
     )
     assertInstanceOf(legacy, ReadmaError)
   } finally {

@@ -23,8 +23,7 @@ export function renderHeader(ctx: ReadmaContext): string {
   if (ctx.logoSrc) {
     lines.push(
       `<a href="${ctx.repoUrl ?? ''}">`,
-      '<img src="' + ctx.logoSrc +
-        '" style="max-height: 200px; object-fit: contain;" alt="Logo">',
+      `<img src="${ctx.logoSrc}" style="max-height: 200px; object-fit: contain;" alt="Logo">`,
       '</a>',
     )
   }

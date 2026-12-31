@@ -67,10 +67,15 @@ export async function runValidate(
       ok: false,
     }
   }
-  let config
-  try {
-    config = await loadConfigFile(configPath)
-  } catch (error) {
+  const loaded = await (async () => {
+    try {
+      return { config: await loadConfigFile(configPath) }
+    } catch (error) {
+      return { error }
+    }
+  })()
+  if ('error' in loaded) {
+    const { error } = loaded
     return {
       issues: [{
         level: 'error',
@@ -81,6 +86,7 @@ export async function runValidate(
       ok: false,
     }
   }
+  const { config } = loaded
   for (const issue of configIssues(config)) {
     issues.push({
       level: 'error',
@@ -141,11 +147,10 @@ async function checkContentDir(
     rootPath,
     config.content?.dir ?? DEFAULT_CONTENT_DIR,
   )
-  let entries: string[]
+  let entries: string[] = []
   try {
-    entries = (await Array.fromAsync(Deno.readDir(contentDir))).map((entry) =>
-      entry.name
-    )
+    const dirEntries = await Array.fromAsync(Deno.readDir(contentDir))
+    entries = dirEntries.map((entry) => entry.name)
   } catch {
     if (explicitDir) {
       issues.push({
@@ -165,36 +170,38 @@ async function checkContentDir(
       })
     }
     const parsed = idFromFilename(name)
-    if (!parsed) continue
-    const already = seen.get(parsed.id)
-    if (already !== undefined) {
-      issues.push({
-        level: 'warn',
-        message:
-          `Duplicate section id ${parsed.id} from ${name} and ${already}, only ${already} is rendered`,
-      })
-      continue
+    if (parsed) {
+      const already = seen.get(parsed.id)
+      if (already === undefined) {
+        seen.set(parsed.id, name)
+      } else {
+        issues.push({
+          level: 'warn',
+          message:
+            `Duplicate section id ${parsed.id} from ${name} and ${already}, only ${already} is rendered`,
+        })
+      }
     }
-    seen.set(parsed.id, name)
   }
   for (const [, name] of seen) {
     const filePath = path.join(contentDir, name)
     const content = await readOptionalFile(filePath)
-    if (content === undefined) continue
-    try {
-      const { body } = parseFrontMatter(content, filePath)
-      if (body.trim() === '') {
+    if (content !== undefined) {
+      try {
+        const { body } = parseFrontMatter(content, filePath)
+        if (body.trim() === '') {
+          issues.push({
+            level: 'warn',
+            message:
+              `Content file ${filePath} is empty, its section will be omitted`,
+          })
+        }
+      } catch (error) {
         issues.push({
-          level: 'warn',
-          message:
-            `Content file ${filePath} is empty, its section will be omitted`,
+          level: 'error',
+          message: error instanceof Error ? error.message : String(error),
         })
       }
-    } catch (error) {
-      issues.push({
-        level: 'error',
-        message: error instanceof Error ? error.message : String(error),
-      })
     }
   }
 }

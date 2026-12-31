@@ -118,7 +118,7 @@ export async function runGen(opts: GenOptions = {}): Promise<GenResult> {
         return []
       })
       // Installation is package specific: the root installation.md stays on
-      // the root readme, members get their own file or the auto snippet.
+      // The root readme, members get their own file or the auto snippet.
       const inherited = rootContent.filter((file) => file.id !== 'installation')
       targets.push({
         config: buildMemberConfig(config, member, language, packageRegistry),
@@ -166,21 +166,19 @@ export async function runGen(opts: GenOptions = {}): Promise<GenResult> {
       )
       if (existing !== rendered) result.changed.push(readmePath)
       result.rendered.push({ path: readmePath, content: rendered })
-      continue
-    }
-    if (opts.stdout || opts.dryRun) {
+    } else if (opts.stdout || opts.dryRun) {
       const rendered = await render()
       result.rendered.push({ path: readmePath, content: rendered })
       if (opts.stdout) console.log(rendered)
-      continue
+    } else {
+      const rendered = await writeReadme(target.config, {
+        folderPath: target.absFolderPath,
+        content: target.content,
+        workspaceRootPath: rootPath,
+      })
+      result.written.push(readmePath)
+      result.rendered.push({ path: readmePath, content: rendered })
     }
-    const rendered = await writeReadme(target.config, {
-      folderPath: target.absFolderPath,
-      content: target.content,
-      workspaceRootPath: rootPath,
-    })
-    result.written.push(readmePath)
-    result.rendered.push({ path: readmePath, content: rendered })
   }
   if (opts.check && result.changed.length > 0) {
     logger.error(`Readmes out of sync: ${result.changed.join(', ')}`)

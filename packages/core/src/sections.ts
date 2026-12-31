@@ -68,12 +68,15 @@ function renderBody(
   const body = file.body.trim()
   if (body === '') return undefined
   switch (file.id) {
-    case 'about':
+    case 'about': {
       return aboutBody(ctx, body)
-    case 'roadmap':
+    }
+    case 'roadmap': {
       return `${body}\n\nSee the [open issues](${ctx.repoUrl}/issues) for a full list of proposed features (and known issues).`
-    default:
+    }
+    default: {
       return body
+    }
   }
 }
 /** About section body, with the optional screenshot and the workspace members table */
@@ -115,7 +118,7 @@ function contributingBody(
 /** Contact section body derived from the config contact fields */
 function contactBody(ctx: ReadmaContext): string | undefined {
   const { config } = ctx
-  const contact = config.contact
+  const { contact } = config
   if (!contact) return undefined
   const parts: string[] = []
   if (config.author) parts.push(config.author)

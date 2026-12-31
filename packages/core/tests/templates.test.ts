@@ -6,6 +6,7 @@ import type { ContentFile, ReadmaConfig } from '../src/types.ts'
 
 /** Emoji and pictograph ranges, the generated readme must never contain them */
 const EMOJI_RE =
+  // eslint-disable-next-line no-misleading-character-class
   /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u
 
 const baseConfig: ReadmaConfig = {

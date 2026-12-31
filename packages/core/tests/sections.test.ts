@@ -42,7 +42,7 @@ function fakeCtx(
 ): ReadmaContext {
   const { config: configOverride, content: contentOverride, ...rest } =
     overrides
-  const config = { ...baseConfig, ...(configOverride ?? {}) } as ReadmaConfig
+  const config = { ...baseConfig, ...configOverride } as ReadmaConfig
   return {
     config,
     options: {
